@@ -3,7 +3,7 @@ defmodule ACPRuntime.Session do
 
   use GenServer
 
-  alias ACPRuntime.{Client, Notifier, WorkingDirectory}
+  alias ACPRuntime.{Client, Notifier}
 
   @first_activity_warning_ms 15_000
   @stalled_prompt_warning_ms 60_000
@@ -69,7 +69,7 @@ defmodule ACPRuntime.Session do
       client_module: Keyword.get(opts, :client_module, Client),
       process_runner: Keyword.fetch!(opts, :process_runner),
       credential_provider: Keyword.fetch!(opts, :credential_provider),
-      working_directory_module: Keyword.get(opts, :working_directory_module, WorkingDirectory),
+      working_directory: Keyword.fetch!(opts, :working_directory),
       persistence: Keyword.fetch!(opts, :persistence),
       notifier: Keyword.fetch!(opts, :notifier),
       task_supervisor: Keyword.fetch!(opts, :task_supervisor),
@@ -375,17 +375,13 @@ defmodule ACPRuntime.Session do
 
   defp connect(state, owner) do
     with {:ok, environment} <-
-           state.credential_provider.credential_env(state.context, state.agent),
-         {:ok, cwd} <-
-           state.working_directory_module.resolve(state.context, state.environment.id,
-             process_runner: state.process_runner
-           ) do
+           state.credential_provider.credential_env(state.context, state.agent) do
       state.client_module.start_session(
         state.context,
         state.environment,
         owner,
         state.agent,
-        cwd,
+        state.working_directory,
         environment,
         state.client_options
       )

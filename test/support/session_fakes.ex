@@ -42,15 +42,6 @@ defmodule ACPRuntime.CredentialFake do
   end
 end
 
-defmodule ACPRuntime.WorkingDirectoryFake do
-  @moduledoc false
-
-  def resolve(context, target_id, opts) do
-    send(context, {:acp_fake_working_directory, target_id, opts})
-    {:ok, "/workspace/repository"}
-  end
-end
-
 defmodule ACPRuntime.SessionPersistenceFake do
   @moduledoc false
 

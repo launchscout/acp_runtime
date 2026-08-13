@@ -7,8 +7,7 @@ defmodule ACPRuntime.SessionTest do
     Session,
     SessionPersistenceFake,
     TestNotifier,
-    TestProcessRunner,
-    WorkingDirectoryFake
+    TestProcessRunner
   }
 
   test "runs prompts, aggregates updates, resolves permissions, and terminates remotely" do
@@ -30,9 +29,6 @@ defmodule ACPRuntime.SessionTest do
     assert {:ok, ^pid} = Session.ensure_started(self(), session, options)
 
     assert_receive {:acp_fake_credentials, ^agent_id}
-
-    assert_receive {:acp_fake_working_directory, ^environment_id,
-                    [process_runner: TestProcessRunner]}
 
     assert_receive {:acp_fake_client_started, ^environment, ^pid, ^agent, "/workspace/repository",
                     %{"OPENAI_API_KEY" => "secret"}}
@@ -283,7 +279,7 @@ defmodule ACPRuntime.SessionTest do
       process_runner: TestProcessRunner,
       client_module: ClientFake,
       credential_provider: CredentialFake,
-      working_directory_module: WorkingDirectoryFake,
+      working_directory: "/workspace/repository",
       persistence: SessionPersistenceFake,
       notifier: {TestNotifier, self()}
     ]
