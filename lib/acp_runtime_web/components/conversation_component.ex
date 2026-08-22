@@ -106,6 +106,76 @@ defmodule ACPRuntimeWeb.ConversationComponent do
   def render(assigns) do
     ~H"""
     <section id={@id} data-role="acp-conversation" class="acp-conversation">
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".KeepOpen" runtime>
+        {
+            mounted() {
+              this.el.addEventListener("toggle", () => {
+                this.expanded = this.el.open
+              })
+            },
+            updated() {
+              if (this.expanded !== undefined && this.el.open !== this.expanded) {
+                this.el.open = this.expanded
+              }
+            }
+          }
+      </script>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".SubmitOnEnter" runtime>
+        {
+            mounted() {
+              this.el.addEventListener("keydown", (event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.isComposing &&
+                  !event.ctrlKey &&
+                  !event.metaKey
+                ) {
+                  event.preventDefault()
+                  if (!this.el.disabled && this.el.form) {
+                    this.el.form.requestSubmit()
+                  }
+                }
+              })
+            }
+          }
+      </script>
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".AutoScroll" runtime>
+        {
+            mounted() {
+              const threshold = 80
+              const nearBottom = () => {
+                return this.el.scrollHeight - this.el.scrollTop - this.el.clientHeight < threshold
+              }
+
+              this.pinned = true
+              this.observer = new MutationObserver(() => {
+                if (this.pinned) {
+                  this.el.scrollTop = this.el.scrollHeight
+                }
+              })
+
+              this.el.addEventListener(
+                "scroll",
+                () => {
+                  this.pinned = nearBottom()
+                },
+                { passive: true }
+              )
+
+              this.el.scrollTop = this.el.scrollHeight
+              this.observer.observe(this.el, {
+                childList: true,
+                subtree: true,
+                characterData: true
+              })
+            },
+            destroyed() {
+              this.observer.disconnect()
+            }
+          }
+      </script>
+
       <header class="acp-conversation__header">
         <div class="acp-conversation__mark" aria-hidden="true">✦</div>
         <div class="acp-conversation__heading">
@@ -145,7 +215,7 @@ defmodule ACPRuntimeWeb.ConversationComponent do
         {@session_state.prompt_warning.message}
       </div>
 
-      <div id="acp-events" phx-update="stream" class="acp-events">
+      <div id="acp-events" phx-update="stream" phx-hook=".AutoScroll" class="acp-events">
         <div id="acp-events-empty" class="acp-events__empty">
           <span class="acp-events__empty-mark" aria-hidden="true">✦</span>
           <strong>Your agent is ready</strong>
@@ -176,6 +246,7 @@ defmodule ACPRuntimeWeb.ConversationComponent do
             rows="3"
             placeholder={prompt_placeholder(@session_state.status)}
             disabled={@session_state.status != :ready}
+            phx-hook=".SubmitOnEnter"
             class="acp-composer__input"
           >{@prompt_form[:prompt].value}</textarea>
           <button
@@ -220,7 +291,7 @@ defmodule ACPRuntimeWeb.ConversationComponent do
             <p>{@event.text}</p>
           </div>
         <% :thought -> %>
-          <details class="acp-event__details">
+          <details id={"#{@id}-details"} class="acp-event__details" phx-hook=".KeepOpen">
             <summary>Agent reasoning</summary>
             <p>{@event.text}</p>
           </details>
@@ -235,7 +306,11 @@ defmodule ACPRuntimeWeb.ConversationComponent do
             </ul>
           </div>
         <% :tool -> %>
-          <details class="acp-event__details acp-event__details--tool">
+          <details
+            id={"#{@id}-details"}
+            class="acp-event__details acp-event__details--tool"
+            phx-hook=".KeepOpen"
+          >
             <summary>
               <span>{tool_title(@event)}</span>
               <span class="acp-event__badge">{event_value(@event, "status") || "running"}</span>
@@ -268,7 +343,7 @@ defmodule ACPRuntimeWeb.ConversationComponent do
             <p>{@event.text}</p>
           </div>
         <% :log -> %>
-          <details class="acp-event__details">
+          <details id={"#{@id}-details"} class="acp-event__details" phx-hook=".KeepOpen">
             <summary>Agent diagnostic</summary>
             <pre>{@event.text}</pre>
           </details>
@@ -326,7 +401,61 @@ defmodule ACPRuntimeWeb.ConversationComponent do
   end
 
   defp tool_content(event) do
-    event["content"] || event[:content] || event["rawOutput"] || ""
+    event
+    |> then(&(&1["content"] || &1[:content] || &1["rawOutput"] || &1[:raw_output]))
+    |> format_tool_content()
+  end
+
+  defp format_tool_content(nil), do: ""
+  defp format_tool_content(content) when is_binary(content), do: content
+
+  defp format_tool_content(content) when is_list(content) do
+    Enum.map_join(content, "\n", &format_tool_content/1)
+  end
+
+  defp format_tool_content(%{} = block) do
+    case block["type"] || block[:type] do
+      "content" ->
+        format_tool_content(block["content"] || block[:content])
+
+      "text" ->
+        format_tool_content(block["text"] || block[:text])
+
+      "diff" ->
+        format_diff_content(block)
+
+      "terminal" ->
+        "Terminal: #{block["terminalId"] || block[:terminal_id] || "unknown"}"
+
+      _other ->
+        format_structured_content(block)
+    end
+  end
+
+  defp format_tool_content(content) when is_integer(content), do: Integer.to_string(content)
+  defp format_tool_content(content) when is_float(content), do: Float.to_string(content)
+  defp format_tool_content(content) when is_boolean(content), do: to_string(content)
+  defp format_tool_content(content), do: inspect(content, pretty: true)
+
+  defp format_diff_content(block) do
+    path = block["path"] || block[:path]
+    old_text = block["oldText"] || block[:old_text]
+    new_text = block["newText"] || block[:new_text]
+
+    [
+      if(path, do: "Diff: #{path}"),
+      if(old_text, do: "--- old\n#{old_text}"),
+      if(new_text, do: "+++ new\n#{new_text}")
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join("\n")
+  end
+
+  defp format_structured_content(content) do
+    case Jason.encode(content, pretty: true) do
+      {:ok, encoded} -> encoded
+      {:error, _reason} -> inspect(content, pretty: true)
+    end
   end
 
   defp plan_marker(entry) do

@@ -50,11 +50,81 @@ defmodule ACPRuntimeWeb.LocalAgentLiveTest do
              "Hello from the local ACP fixture."
            )
 
+    send(
+      view.pid,
+      {:acp_event,
+       %{
+         "toolCallId" => "call-1",
+         "title" => "git log --oneline -5 && ls",
+         "status" => "in_progress",
+         "content" => [
+           %{
+             "type" => "content",
+             "content" => %{
+               "type" => "text",
+               "text" => "b2028b9 usable with a local cli agent\n"
+             }
+           }
+         ],
+         id: "acp-event-tool",
+         type: :tool
+       }}
+    )
+
+    _ = :sys.get_state(view.pid)
+
+    assert has_element?(
+             view,
+             "#acp-events [data-event-type='tool'] pre",
+             "b2028b9 usable with a local cli agent"
+           )
+
+    assert has_element?(
+             view,
+             "#acp-conversation script[data-phx-runtime-hook='ACPRuntimeWeb.ConversationComponent.KeepOpen']"
+           )
+
+    assert has_element?(
+             view,
+             "#acp-conversation script[data-phx-runtime-hook='ACPRuntimeWeb.ConversationComponent.SubmitOnEnter']"
+           )
+
+    assert has_element?(
+             view,
+             "#acp-event-tool-details[phx-hook='ACPRuntimeWeb.ConversationComponent.KeepOpen']"
+           )
+
+    assert has_element?(
+             view,
+             "#acp-prompt-input[phx-hook='ACPRuntimeWeb.ConversationComponent.SubmitOnEnter']"
+           )
+
     view
     |> element("#terminate-acp-session")
     |> render_click()
 
     _ = :sys.get_state(view.pid)
     assert has_element?(view, "#local-agent-launch-form")
+  end
+
+  test "prefills the launch form from :agent_process application config" do
+    Application.put_env(:acp_runtime, :agent_process,
+      executable: "opencode",
+      args: ["acp", "--model", "test"],
+      working_directory: File.cwd!(),
+      environment: %{"ACP_TEST_ENV" => "yes"}
+    )
+
+    on_exit(fn -> Application.delete_env(:acp_runtime, :agent_process) end)
+
+    {:ok, view, _html} = live(build_conn(), "/")
+
+    assert has_element?(view, "#local-agent-executable[value='opencode']")
+
+    assert view |> element("#local-agent-arguments") |> render() =~
+             "acp\n--model\ntest"
+
+    assert has_element?(view, "#local-agent-working-directory[value='#{File.cwd!()}']")
+    assert view |> element("#local-agent-environment") |> render() =~ "ACP_TEST_ENV=yes"
   end
 end

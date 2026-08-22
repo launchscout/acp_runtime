@@ -174,16 +174,30 @@ defmodule ACPRuntimeWeb.LocalAgentLive do
   end
 
   defp launch_form do
+    defaults = Application.get_env(:acp_runtime, :agent_process, [])
+
     Phoenix.Component.to_form(
       %{
-        "executable" => "",
-        "arguments" => "",
-        "working_directory" => File.cwd!(),
-        "environment" => ""
+        "executable" => Keyword.get(defaults, :executable) || "",
+        "arguments" => configured_arguments(Keyword.get(defaults, :args)),
+        "working_directory" => Keyword.get(defaults, :working_directory) || File.cwd!(),
+        "environment" => configured_environment(Keyword.get(defaults, :environment))
       },
       as: :agent
     )
   end
+
+  defp configured_arguments(arguments) when is_list(arguments),
+    do: Enum.join(arguments, "\n")
+
+  defp configured_arguments(arguments) when is_binary(arguments), do: arguments
+
+  defp configured_arguments(_other), do: ""
+
+  defp configured_environment(environment) when is_map(environment),
+    do: Enum.map_join(environment, "\n", fn {name, value} -> "#{name}=#{value}" end)
+
+  defp configured_environment(_other), do: ""
 
   defp parse_arguments(value) when is_binary(value) do
     {:ok, split_nonempty_lines(value)}

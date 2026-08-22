@@ -35,6 +35,23 @@ Open <http://127.0.0.1:4000>, then enter:
 - the repository working directory; and
 - any additional `NAME=value` environment entries.
 
+The launch form can be prefilled from application configuration instead of
+typing these values on every launch:
+
+```elixir
+config :acp_runtime,
+  agent_process: [
+    executable: "opencode",
+    args: ["acp"],
+    working_directory: "/absolute/path/to/project",
+    environment: %{}
+  ]
+```
+
+Values set in the form override the configured defaults, and unconfigured
+fields fall back to their previous behavior (blank fields, server working
+directory).
+
 For the locally installed OpenCode ACP server, use `opencode` as the executable
 and `acp` as its single argument.
 

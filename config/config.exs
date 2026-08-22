@@ -1,6 +1,13 @@
 import Config
 
-config :acp_runtime, web_enabled: true
+config :acp_runtime,
+  web_enabled: true,
+  agent_process: [
+    executable: "opencode",
+    args: ["acp"],
+    working_directory: nil,
+    environment: %{}
+  ]
 
 config :acp_runtime, ACPRuntimeWeb.Endpoint,
   url: [host: "localhost"],
