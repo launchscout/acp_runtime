@@ -33,6 +33,7 @@ defmodule ACPRuntime.MixProject do
   defp deps do
     [
       {:ex_mcp, "~> 0.12.0"},
+      {:earmark_parser, "~> 1.4"},
       {:jason, "~> 1.4"},
       {:phoenix, "~> 1.8.3"},
       {:phoenix_html, "~> 4.1"},

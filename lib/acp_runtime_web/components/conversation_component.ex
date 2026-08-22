@@ -3,6 +3,8 @@ defmodule ACPRuntimeWeb.ConversationComponent do
 
   use Phoenix.LiveComponent
 
+  alias ACPRuntimeWeb.Markdown
+
   @impl true
   def mount(socket) do
     {:ok,
@@ -287,8 +289,8 @@ defmodule ACPRuntimeWeb.ConversationComponent do
             <p>{@event.text}</p>
           </div>
         <% :agent -> %>
-          <div class="acp-event__bubble acp-event__bubble--agent">
-            <p>{@event.text}</p>
+          <div class="acp-event__bubble acp-event__bubble--agent acp-markdown">
+            {Markdown.to_html(@event.text)}
           </div>
         <% :thought -> %>
           <details id={"#{@id}-details"} class="acp-event__details" phx-hook=".KeepOpen">

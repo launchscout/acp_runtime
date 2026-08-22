@@ -54,6 +54,27 @@ defmodule ACPRuntimeWeb.LocalAgentLiveTest do
       view.pid,
       {:acp_event,
        %{
+         id: "acp-event-markdown",
+         type: :agent,
+         text: "## Markdown response\n\nUses **bold text** and `code`."
+       }}
+    )
+
+    _ = :sys.get_state(view.pid)
+
+    assert has_element?(
+             view,
+             "#acp-event-markdown .acp-markdown h2",
+             "Markdown response"
+           )
+
+    assert has_element?(view, "#acp-event-markdown .acp-markdown strong", "bold text")
+    assert has_element?(view, "#acp-event-markdown .acp-markdown code", "code")
+
+    send(
+      view.pid,
+      {:acp_event,
+       %{
          "toolCallId" => "call-1",
          "title" => "git log --oneline -5 && ls",
          "status" => "in_progress",

@@ -66,8 +66,9 @@ exposed on a public interface without adding an authentication boundary.
 ## Shared LiveView component
 
 `ACPRuntimeWeb.ConversationComponent` owns the prompt form, streamed events,
-permission controls, and session status presentation. A parent LiveView passes
-the initial state and forwards `{:acp_status, state}` and
+permission controls, session status presentation, and safe Markdown rendering
+for agent messages. A parent LiveView passes the initial state and forwards
+`{:acp_status, state}` and
 `{:acp_event, event}` messages with `Phoenix.LiveView.send_update/3`.
 
 ```heex

@@ -231,6 +231,123 @@ body.acp-runtime-standalone textarea {
   background: var(--acp-surface-raised);
 }
 
+.acp-markdown > :first-child {
+  margin-top: 0;
+}
+
+.acp-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.acp-markdown p,
+.acp-markdown ul,
+.acp-markdown ol,
+.acp-markdown blockquote,
+.acp-markdown pre,
+.acp-markdown table {
+  margin: 0.7rem 0;
+}
+
+.acp-markdown p {
+  white-space: normal;
+}
+
+.acp-markdown h1,
+.acp-markdown h2,
+.acp-markdown h3,
+.acp-markdown h4,
+.acp-markdown h5,
+.acp-markdown h6 {
+  margin: 1rem 0 0.55rem;
+  line-height: 1.25;
+}
+
+.acp-markdown h1 {
+  font-size: 1.45rem;
+}
+
+.acp-markdown h2 {
+  font-size: 1.25rem;
+}
+
+.acp-markdown h3 {
+  font-size: 1.1rem;
+}
+
+.acp-markdown h4,
+.acp-markdown h5,
+.acp-markdown h6 {
+  font-size: 1rem;
+}
+
+.acp-markdown ul,
+.acp-markdown ol {
+  padding-left: 1.4rem;
+}
+
+.acp-markdown li + li {
+  margin-top: 0.3rem;
+}
+
+.acp-markdown blockquote {
+  padding-left: 0.85rem;
+  border-left: 3px solid rgba(139, 124, 255, 0.5);
+  color: var(--acp-muted);
+}
+
+.acp-markdown a {
+  color: #bcb4ff;
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.16em;
+}
+
+.acp-markdown code {
+  padding: 0.12rem 0.32rem;
+  border-radius: 0.35rem;
+  color: #e2e8f0;
+  background: rgba(7, 12, 26, 0.72);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.86em;
+}
+
+.acp-markdown pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.8rem;
+  border: 1px solid var(--acp-border);
+  border-radius: 0.65rem;
+  background: rgba(7, 12, 26, 0.72);
+  white-space: pre;
+}
+
+.acp-markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: 0.82rem;
+}
+
+.acp-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.acp-markdown th,
+.acp-markdown td {
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--acp-border);
+  text-align: left;
+}
+
+.acp-markdown th {
+  background: rgba(7, 12, 26, 0.42);
+}
+
+.acp-markdown hr {
+  margin: 1rem 0;
+  border: 0;
+  border-top: 1px solid var(--acp-border);
+}
+
 .acp-event__details {
   padding: 0.7rem 0.85rem;
   border: 1px solid var(--acp-border);
