@@ -1,7 +1,7 @@
 import Config
 
 config :acp_runtime,
-  web_enabled: true,
+  web_enabled: false,
   agent_process: [
     executable: "opencode",
     args: ["acp"],
