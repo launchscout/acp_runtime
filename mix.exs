@@ -10,6 +10,8 @@ defmodule ACPRuntime.MixProject do
       version: @version,
       elixir: "~> 1.17",
       elixirc_paths: elixirc_paths(Mix.env()),
+      compilers: [:phoenix_live_view] ++ Mix.compilers(),
+      listeners: [Phoenix.CodeReloader],
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       description: "Supervised Agent Client Protocol sessions over pluggable process runners",
@@ -21,7 +23,7 @@ defmodule ACPRuntime.MixProject do
   end
 
   def application do
-    [extra_applications: [:logger]]
+    [mod: {ACPRuntime.Application, []}, extra_applications: [:logger, :runtime_tools]]
   end
 
   def cli do
@@ -31,7 +33,14 @@ defmodule ACPRuntime.MixProject do
   defp deps do
     [
       {:ex_mcp, "~> 0.12.0"},
+      {:earmark_parser, "~> 1.4"},
       {:jason, "~> 1.4"},
+      {:phoenix, "~> 1.8.3"},
+      {:phoenix_html, "~> 4.1"},
+      {:phoenix_live_view, "~> 1.1"},
+      {:bandit, "~> 1.5"},
+      {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
+      {:lazy_html, ">= 0.1.0", only: :test},
       {:ex_doc, "~> 0.38", only: :dev, runtime: false}
     ]
   end
@@ -41,6 +50,9 @@ defmodule ACPRuntime.MixProject do
 
   defp aliases do
     [
+      setup: ["deps.get", "assets.setup", "assets.build"],
+      "assets.setup": ["esbuild.install --if-missing"],
+      "assets.build": ["esbuild acp_runtime"],
       precommit: ["format --check-formatted", "compile --warnings-as-errors", "test"]
     ]
   end
