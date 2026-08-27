@@ -46,7 +46,13 @@ defmodule ACPRuntime.ProcessTransportBroker do
                detachable: true,
                owner: self(),
                working_directory: cwd,
-               environment: environment
+               environment: environment,
+               # The host may want the agent's process addressable and labelled
+               # on the environment from the moment it spawns, rather than only
+               # once the runner reports back.
+               session_id: Keyword.get(opts, :process_session_id),
+               name: Keyword.get(opts, :process_name),
+               metadata: Keyword.get(opts, :process_metadata)
              ) do
         Process.monitor(owner)
         shell_timer = Process.send_after(self(), :shell_startup_timeout, shell_timeout)

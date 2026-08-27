@@ -105,6 +105,30 @@ defmodule ACPRuntime.ProcessTransportTest do
     refute_receive {:acp_process_started, _broker, _environment_id, _command, _opts, _process}
   end
 
+  test "hands the runner the session identity the caller chose for the agent" do
+    test_pid = self()
+
+    start_supervised!({
+      Task,
+      fn ->
+        ProcessTransport.connect(
+          transport_opts(test_pid,
+            process_session_id: "chosen-id",
+            process_name: "Claude Code",
+            process_metadata: %{"kind" => "acp"}
+          )
+        )
+      end
+    })
+
+    # The host has to be able to label and address the agent's process on the
+    # environment from the moment it spawns — that is the only record of it.
+    assert_receive {:acp_process_started, _broker, _environment_id, _command, opts, _process}
+    assert opts[:session_id] == "chosen-id"
+    assert opts[:name] == "Claude Code"
+    assert opts[:metadata] == %{"kind" => "acp"}
+  end
+
   defp connect_transport do
     test_pid = self()
 

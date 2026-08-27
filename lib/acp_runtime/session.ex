@@ -376,6 +376,11 @@ defmodule ACPRuntime.Session do
   defp connect(state, owner) do
     with {:ok, environment} <-
            state.credential_provider.credential_env(state.context, state.agent) do
+      # A persisted `acp_session_id` means this session already ran: the local
+      # runtime died and is being restarted from its row. Hand the id down so
+      # the client reclaims that conversation instead of opening a new one.
+      opts = Keyword.put(state.client_options, :resume_session_id, state.acp_session_id)
+
       state.client_module.start_session(
         state.context,
         state.environment,
@@ -383,7 +388,7 @@ defmodule ACPRuntime.Session do
         state.agent,
         state.working_directory,
         environment,
-        state.client_options
+        opts
       )
     end
   end

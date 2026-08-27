@@ -1,13 +1,14 @@
 defmodule ACPRuntime.ClientFake do
   @moduledoc false
 
-  def start_session(context, target, owner, agent, cwd, env, _opts) do
+  def start_session(context, target, owner, agent, cwd, env, opts) do
     test_pid = test_pid(context)
     send(test_pid, {:acp_fake_client_started, target, owner, agent, cwd, env})
+    send(test_pid, {:acp_fake_client_options, opts})
     send(owner, {:acp_transport_connected, %{ref: make_ref()}, test_pid})
     send(owner, {:acp_transport_session_id, "remote-session-1"})
     send(owner, {:acp_client_initialized, test_pid, %{"title" => "Fake Agent"}, %{}})
-    {:ok, test_pid, "acp-session-1", %{"title" => "Fake Agent"}, %{}}
+    {:ok, test_pid, opts[:resume_session_id] || "acp-session-1", %{"title" => "Fake Agent"}, %{}}
   end
 
   def prompt(test_pid, session_id, prompt) do
