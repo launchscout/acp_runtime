@@ -161,6 +161,32 @@ defmodule ACPRuntime.SessionTest do
     assert_receive {:acp_process_killed, ^environment_id, "remote-session-1"}
   end
 
+  test "resumes a persisted ACP session instead of starting a fresh one" do
+    # A session whose local runtime died — crashed, or lost to a restart — is
+    # restarted from its persisted row. The agent still holds the conversation,
+    # so reconnecting has to reclaim it rather than hand the user an empty
+    # transcript for work that is still there.
+    session = %{session_fixture() | acp_session_id: "acp-session-earlier", status: "ready"}
+
+    pid = start_supervised!({Session, session_options(session)})
+
+    assert_receive {:acp_fake_client_options, opts}
+    assert opts[:resume_session_id] == "acp-session-earlier"
+
+    assert_receive {:acp_status, %{status: :ready, acp_session_id: "acp-session-earlier"}}
+    assert %{status: :ready} = Session.session_state(pid)
+  end
+
+  test "starts a new ACP session when there is nothing to resume" do
+    session = session_fixture()
+
+    start_supervised!({Session, session_options(session)})
+
+    assert_receive {:acp_fake_client_options, opts}
+    assert opts[:resume_session_id] == nil
+    assert_receive {:acp_status, %{status: :ready, acp_session_id: "acp-session-1"}}
+  end
+
   test "cancel notifies the client and cancels pending permission calls" do
     session = session_fixture()
 

@@ -13,7 +13,7 @@ defmodule ACPRuntime.Client do
     with {:ok, client} <- start_client(context, target, cwd, owner, agent, env, opts) do
       {agent_info, agent_capabilities} = metadata(client)
       send(owner, {:acp_client_initialized, client, agent_info, agent_capabilities})
-      open_session(client, cwd, agent_info, agent_capabilities)
+      open_session(client, cwd, agent_info, agent_capabilities, opts[:resume_session_id])
     end
   end
 
@@ -74,7 +74,28 @@ defmodule ACPRuntime.Client do
     DynamicSupervisor.start_child(supervisor, child_spec)
   end
 
-  defp open_session(client, cwd, agent_info, agent_capabilities) do
+  # A session that already carries an ACP session id is being resumed rather
+  # than started: the agent still holds that conversation, so `session/load`
+  # restores it (replaying the history as `session/update` notifications)
+  # instead of handing the user a fresh, empty transcript for work that is
+  # still there.
+  #
+  # The load is best-effort. An agent that doesn't advertise `loadSession`, or
+  # one that has since expired the session, must still leave the user with a
+  # working agent — so those fall back to opening a new session rather than
+  # failing the connect outright.
+  defp open_session(client, cwd, agent_info, agent_capabilities, resume_session_id)
+       when is_binary(resume_session_id) and resume_session_id != "" do
+    case ExMCPClient.load_session(client, resume_session_id, cwd, timeout: @new_session_timeout) do
+      {:ok, _result} ->
+        {:ok, client, resume_session_id, agent_info, agent_capabilities}
+
+      {:error, _reason} ->
+        open_session(client, cwd, agent_info, agent_capabilities, nil)
+    end
+  end
+
+  defp open_session(client, cwd, agent_info, agent_capabilities, _resume_session_id) do
     case ExMCPClient.new_session(client, cwd, timeout: @new_session_timeout) do
       {:ok, %{"sessionId" => session_id}} when is_binary(session_id) ->
         {:ok, client, session_id, agent_info, agent_capabilities}
