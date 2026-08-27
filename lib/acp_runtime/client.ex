@@ -45,7 +45,12 @@ defmodule ACPRuntime.Client do
     process_runner = Keyword.fetch!(client_opts, :process_runner)
 
     transport_opts =
-      Keyword.take(client_opts, [:shell_startup_timeout])
+      Keyword.take(client_opts, [
+        :shell_startup_timeout,
+        :process_session_id,
+        :process_name,
+        :process_metadata
+      ])
 
     opts =
       [
